@@ -1,4 +1,4 @@
-"""Run one selected paper recipe on a local CPU/GPU; no scheduler required."""
+"""Run one selected paper recipe on CPU, GPU or TPU; no scheduler required."""
 
 import argparse
 import json

@@ -50,6 +50,16 @@ def _sample_batch(dataset, batch_size, config, *, n_step=None):
     return dataset.sample(batch_size)
 
 
+def _save_checkpoint(agent, replay_buffer, step, save_replay):
+    save_agent(agent, FLAGS.save_dir, step)
+    if save_replay:
+        replay_buffer.save(FLAGS.save_dir, step)
+    if FLAGS.checkpoint_uri:
+        from utils.checkpoint_storage import upload_checkpoint
+
+        upload_checkpoint(FLAGS.save_dir, FLAGS.checkpoint_uri, step, save_replay)
+
+
 def main(_):
     # Resolve the run directory and any checkpoint to resume.
     config = FLAGS.agent
@@ -422,30 +432,26 @@ def main(_):
                 save_interval > 0 and phase_step % save_interval == 0
             ) or i in (bc_end, offline_end)
             if should_save:
-                save_agent(agent, FLAGS.save_dir, i)
-                if in_online_phase and FLAGS.save_online_buffer:
-                    replay_buffer.save(FLAGS.save_dir, i)
+                _save_checkpoint(agent, replay_buffer, i,
+                                 in_online_phase and FLAGS.save_online_buffer)
 
             # On termination, save recoverable state before leaving the benchmark context.
             global terminate_requested
             if terminate_requested:
                 try:
-                    save_agent(agent, FLAGS.save_dir, i)
-                    if in_online_phase:
-                        replay_buffer.save(FLAGS.save_dir, i)
+                    _save_checkpoint(agent, replay_buffer, i, in_online_phase)
                     wandb.log({"system/sigterm": 1}, step=i)
                     train_logger.close()
                     eval_logger.close()
                     wandb.finish()
                 except Exception as e:
                     print(f"Error saving checkpoint after SIGTERM: {e}", flush=True)
-                print("Checkpoint saved after SIGTERM. Exiting now.", flush=True)
-                sys.exit(0)
+                print("Exiting after SIGTERM.", flush=True)
+                sys.exit(143)
 
         # Persist the final learner and mark successful completion.
-        save_agent(agent, FLAGS.save_dir, i)
-        if i > offline_end and FLAGS.save_online_buffer:
-            replay_buffer.save(FLAGS.save_dir, i)
+        _save_checkpoint(agent, replay_buffer, i,
+                         i > offline_end and FLAGS.save_online_buffer)
         train_logger.close()
         eval_logger.close()
         wandb.finish()

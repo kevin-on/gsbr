@@ -159,6 +159,10 @@ flags.DEFINE_boolean(
     True,
     "Automatically resume from latest checkpoint and W&B run in save dir.",
 )
+flags.DEFINE_string(
+    "checkpoint_uri", None,
+    "GCS prefix for complete checkpoints; the experiment name is appended."
+)
 flags.DEFINE_boolean(
     "resume_wandb_from_restore_path",
     False,

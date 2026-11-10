@@ -98,6 +98,8 @@ def test_bc_checkpoint_then_gsbr_training_and_evaluation(tmp_path):
     ):
         np.testing.assert_array_equal(expected, actual)
 
+    # Ignore a newer learner whose matching replay was never saved.
+    (rl_dir / "params_3.pkl").write_bytes((rl_dir / "params_2.pkl").read_bytes())
     # Resume must restore the learner/replay without repeating base-policy prefill.
     output = run(rl_args + ["--online_steps=4", "--auto_resume=true"])
     assert "Restored replay buffer from step 2" in output

@@ -142,6 +142,12 @@ def prepare_run(options, config):
     save_subpath.append(exp_name)
     options.save_dir = os.path.join(options.save_dir, *save_subpath)
     os.makedirs(options.save_dir, exist_ok=True)
+    if options.checkpoint_uri:
+        from utils.checkpoint_storage import download_checkpoint
+
+        options.checkpoint_uri = options.checkpoint_uri.rstrip("/") + "/" + exp_name
+        if options.auto_resume:
+            download_checkpoint(options.save_dir, options.checkpoint_uri)
     resume_id = None
     if options.auto_resume:
         pkl_files = glob.glob(os.path.join(options.save_dir, "params_*.pkl"))
@@ -149,6 +155,13 @@ def prepare_run(options, config):
             saved_steps = [
                 int(re.search("params_(\\d+)\\.pkl", f).group(1)) for f in pkl_files
             ]
+            saved_steps = [step for step in saved_steps if (
+                options.eval_only
+                or step <= options.bc_steps + options.offline_steps
+                or os.path.isfile(os.path.join(options.save_dir, f"replay_buffer_{step}.pkl"))
+            )]
+            if not saved_steps:
+                raise FileNotFoundError("No complete model/replay checkpoint in " + options.save_dir)
             latest_step = max(saved_steps)
             options.restore_path = options.save_dir
             options.restore_epoch = latest_step

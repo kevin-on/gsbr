@@ -12,15 +12,27 @@ dependencies = [
 
 [project.optional-dependencies]
 cuda = ["jax[cuda12]==0.4.38"]
+tpu = ["jax[tpu]==0.4.38", "google-cloud-storage>=2,<4", "torch==2.14.1", "torchvision==0.29.1"]
 robomimic = ["robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@e10526b9a40c78b41f1e37e60041dc0ec0a5f60f", "robosuite==1.5.1"]
 test = ["pytest>=8"]
 
 [tool.uv]
 package = false
+find-links = ["https://storage.googleapis.com/jax-releases/libtpu_releases.html"]
+conflicts = [[{ extra = "cuda" }, { extra = "tpu" }]]
 # OCBench needs a newer Hub client than RoboMimic pins. RoboMimic imports
 # Diffusers transitively, so also use a version without Hub's removed
 # cached_download API. Our trainer uses neither Diffusers pipelines nor agents.
 override-dependencies = ["huggingface-hub>=0.34,<1", "diffusers==0.31.0"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "tpu" }]
+torchvision = [{ index = "pytorch-cpu", extra = "tpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -171,3 +171,39 @@ arguments. Use a checkpoint trained for the same task and matching method:
 Outputs and checkpoints are saved under `exp/`. Repeating the same command
 resumes an existing run. Add `--dry-run` to preview a command or `--wandb` to
 enable experiment logging.
+
+## TPU reproduction on ILIAD TPUQ
+
+The TPU extra preserves the official JAX 0.4.38 / Flax 0.10.0 versions:
+
+```bash
+uv sync --locked --extra tpu --extra robomimic --python 3.11
+```
+
+It selects CPU Torch/torchvision wheels for RoboMimic's imports, avoiding the
+CUDA/Triton libraries on TPU hosts. The `cuda` and `tpu` extras are exclusive.
+
+From the repository root, submit `state/tpu/launch.sh` with a pushed commit:
+
+```bash
+tpuq --config "$HOME/Library/Application Support/tpuq-iliad/config.toml" \
+  submit state/tpu/launch.sh --repo git@github.com:kevin-on/gsbr.git \
+  --commit <pushed-commit> --name gsbr-official-robomimic
+```
+
+The launcher runs Square MH, Can MH and ToolHang PH with seeds 1/2/3, one
+EUW4 v5e chip each. It installs the locked environment, stages checksum-verified
+v1.5 datasets, and starts 1M BC updates followed by the official online recipe.
+Agent settings, 50-episode prefill, training budgets and evaluation settings
+come from the task JSONs; videos are disabled for headless execution. W&B uses
+the `kevinon-stanford-university/expos` project. Change the launcher's `group`
+for a fresh experiment; retain it when resuming the same runs.
+
+`--checkpoint_uri=gs://bucket/prefix` optionally mirrors each BC/online save
+to GCS. The experiment name is appended to this prefix. Model, optional replay,
+flags and W&B ID upload first; `LATEST` is published last. A new VM downloads
+that completed snapshot before automatic resume. Local resume also skips an
+online model whose matching replay is missing. SIGTERM saves at the next loop
+boundary and exits 143, so an interrupted run is not reported as completed.
+If the VM disappears before saving, the next attempt resumes the preceding
+published checkpoint. This does not preserve the simulator's current episode.
