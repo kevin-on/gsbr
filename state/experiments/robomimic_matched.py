@@ -17,6 +17,9 @@ def command(task, seed, save_dir, group, dataset_path, checkpoint_uri=None):
         recipe_task, num_demos, horizon = "square-mh-low_dim", 100, 400
     elif task == "tool_hang":
         recipe_task, num_demos, horizon = "tool_hang-ph-low_dim", 0, 700
+    elif task == "lift":
+        # The release has no Lift recipe; reuse Can's official learner settings.
+        recipe_task, num_demos, horizon = "can-mh-low_dim", 5, 400
     else:
         raise ValueError(f"Unsupported task: {task}")
     recipe = ROOT / "configs" / recipe_task / "gsbr.json"
@@ -54,7 +57,7 @@ def command(task, seed, save_dir, group, dataset_path, checkpoint_uri=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=("can", "square", "tool_hang"), required=True)
+    parser.add_argument("--task", choices=("can", "square", "tool_hang", "lift"), required=True)
     parser.add_argument("--seed", type=int, choices=(1, 2, 3), required=True)
     parser.add_argument("--save-dir", default="exp/robomimic-matched")
     parser.add_argument("--group", default="gsbr-official-robomimic-matched")

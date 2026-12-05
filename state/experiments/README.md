@@ -10,6 +10,11 @@ budget. The base starts randomly initialized and learns online.
 | Can PH | Numerically first 50 demos | 400 | 0.1 | 300k | 300k |
 | Square PH | Numerically first 100 demos | 400 | 3 | 300k | 300k |
 | ToolHang PH | All 200 demos | 700 | 1 | 300k | 250k |
+| Lift PH | Numerically first 5 demos | 400 | 0.1 | 300k | 300k |
+
+The official release has no Lift recipe. Lift reuses the official Can recipe
+(including alpha 0.1 and learning rates), with the same matched overrides below;
+it is an extension of the released method, not an official Lift configuration.
 
 All tasks use seeds 1/2/3, zero offline BC/RL updates, no base-policy prefill,
 5k online warmup, action chunk 1, discount 0.99, half offline/half replay
@@ -20,7 +25,7 @@ starts updates at online step 5000. Timeout transitions bootstrap.
 
 Actor width/depth 512×4, N=8 and 16 flow steps remain official defaults; base
 width/depth becomes 512×6 and tube quantile becomes 0.1. Actor/critic and base
-learning rates remain their task recipe defaults (all three are 3e-4).
+learning rates remain their source recipe defaults (all are 3e-4).
 Evaluations use 100 episodes every 25k, and checkpoints save every 5k.
 Other settings, including critic architecture and reward handling, retain the
 released recipe. This matched launcher uses the same original v1.4.1 PH
@@ -46,7 +51,7 @@ selects demos by numeric demo index. `--robomimic_episode_horizon` changes the
 training, single-evaluation and vector-evaluation limits together. Without
 this flag the official per-task episode limits remain unchanged.
 
-From the repository root, the nine-run TPUQ array is:
+From the repository root, the twelve-run TPUQ array is:
 
 ```bash
 tpuq --config "$HOME/Library/Application Support/tpuq-iliad/config.toml" \
@@ -63,6 +68,7 @@ retain their official lock. A setup lock and completion marker prevent later
 array tasks from reinstalling dependencies beneath a running process.
 The launcher uses EUW4 preemptible v5e one-chip workers and existing checkpoint
 recovery. Indices 0–2 are Can, 3–5 Square, 6–8 ToolHang (seeds 1–3).
+Lift is appended at indices 9–11 (seeds 1–3), preserving the original mapping.
 The launcher stages pinned SHA256-verified original PH HDF5 artifacts and writes to
 `gs://soe-iliad-kevin-euw4/gsbr/gsbr-official-robomimic-matched/` by default.
 Keep the commit, group, task, seed and checkpoint prefix unchanged when

@@ -2,12 +2,12 @@
 #TPUQ --pool=il-euw4-v5e
 #TPUQ --bucket=gs://soe-iliad-kevin-euw4
 #TPUQ --chips=1
-#TPUQ --array=0-8
+#TPUQ --array=0-11
 set -euo pipefail
 cd state
 source tpu/setup_robomimic_matched.sh
 
-tasks=(can square tool_hang)
+tasks=(can square tool_hang lift)
 index=${TPUQ_ARRAY_TASK_ID:?}
 task=${tasks[$((index / 3))]}
 seed=$((index % 3 + 1))
@@ -16,6 +16,7 @@ case "$task" in
     can) expected=6ce6e6c7f60b04e3fd180327de7c2dbe456373efe4b2682299cb2350fdc68cdd ;;
     square) expected=afc1fc1bd72193d1fd89c689b738cb9eb1a17352217aea2a2e029ccc49eefcbd ;;
     tool_hang) expected=f06538a0634d6c39f9621e044450916371fae12dd82c30343f13ece0f20b886c ;;
+    lift) expected=e11f940bf6e70573e371699aa0c615094b6aeeaaf3ffd60f8777a4c68573b50f ;;
     *) echo "Unsupported task: $task" >&2; exit 1 ;;
 esac
 dataset="expos/robomimic-ph/data/$task/low_dim_v141.hdf5"

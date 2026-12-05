@@ -60,7 +60,7 @@ def test_numeric_first_demos_preserve_all_transition_fields(tmp_path, monkeypatc
         np.testing.assert_array_equal(selected[key], data[key])
 
 
-@pytest.mark.parametrize("task,horizon,native", [("can", 400, 300), ("square", 400, 400), ("tool_hang", 700, 1000)])
+@pytest.mark.parametrize("task,horizon,native", [("can", 400, 300), ("square", 400, 400), ("tool_hang", 700, 1000), ("lift", 400, 300)])
 def test_episode_horizon_reaches_wrapper_and_all_benchmark_envs(monkeypatch, robo, task, horizon, native):
     monkeypatch.setattr(robo, "_check_dataset_exists", lambda name: "dataset.hdf5")
     monkeypatch.setattr(robo.FileUtils, "get_env_metadata_from_dataset", Mock(), raising=False)
@@ -97,7 +97,7 @@ def test_episode_horizon_reaches_wrapper_and_all_benchmark_envs(monkeypatch, rob
     assert loader.call_args.kwargs["dataset_path"] == "original.hdf5"
 
 
-@pytest.mark.parametrize("task,demos,horizon,alpha", [("can", 50, 400, 0.1), ("square", 100, 400, 3), ("tool_hang", 0, 700, 1)])
+@pytest.mark.parametrize("task,demos,horizon,alpha", [("can", 50, 400, 0.1), ("square", 100, 400, 3), ("tool_hang", 0, 700, 1), ("lift", 5, 400, 0.1)])
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_matched_command_preserves_official_task_defaults(task, demos, horizon, alpha, seed):
     cmd = command(task, seed, "/tmp/runs", "test-group", "/tmp/original.hdf5", "gs://bucket/checkpoints")
