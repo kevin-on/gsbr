@@ -169,7 +169,7 @@ def main(_):
                 gc.collect()
                 train_dataset = prepare_dataset(benchmark.shards.load(i - 1), FLAGS)
 
-            # BC updates only the BC policy; RL keeps that base policy frozen.
+            # BC updates only the BC policy; online base updates are opt-in.
             if in_bc_phase:
                 bc_agent = agent if config["agent_name"] == "bc" else agent.base_policy
                 batch = _sample_batch(
@@ -303,6 +303,12 @@ def main(_):
                     ) == 0
                     agent, update_info = agent.update(batch, update_actor=update_actor)
                     updated_this_step = True
+
+                if FLAGS.update_flow and updated_this_step:
+                    agent, base_info = agent.update(
+                        batch, update_critic=False, update_actor=False, update_flow=True
+                    )
+                    update_info.update(base_info)
 
             # Log training losses, held-out losses, episode statistics, and timing.
             current_log_interval = (

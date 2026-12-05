@@ -14,6 +14,20 @@ flags.DEFINE_integer("seed", 0, "Random seed.")
 flags.DEFINE_string(
     "env_name", "cube-triple-play-singletask-task1-v0", "Environment (dataset) name."
 )
+flags.DEFINE_string(
+    "robomimic_dataset_path", None,
+    "RoboMimic HDF5 training arrays and environment metadata; defaults to ~/.robomimic."
+)
+flags.DEFINE_integer(
+    "robomimic_num_demos", 0, "Use the numerically first N RoboMimic demos; 0 uses all."
+)
+flags.DEFINE_integer(
+    "robomimic_episode_horizon", None, "Override the RoboMimic train/evaluation episode limit."
+)
+flags.DEFINE_boolean(
+    "update_flow", False,
+    "Update the base flow once after each online step's RL updates, using the last batch."
+)
 flags.DEFINE_float("reward_scale", 1.0, "Reward scale.")
 flags.DEFINE_float("reward_bias", 1.0, "Reward bias.")
 flags.DEFINE_boolean(

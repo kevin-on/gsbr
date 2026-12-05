@@ -39,13 +39,17 @@ def is_robomimic_env(env_name):
 
 
 def make_eval_env(
-    env_name, frame_stack=None, render_videos=False, reward_scale=1.0, reward_bias=0.0
+    env_name, frame_stack=None, render_videos=False, reward_scale=1.0, reward_bias=0.0,
+    episode_horizon=None, dataset_path=None,
 ):
     from envs.env_utils import EpisodeMonitor, FrameStackWrapper, RewardWrapper
 
     if not is_robomimic_env(env_name):
         raise ValueError(f"Unsupported RoboMimic environment: {env_name}")
-    env = EpisodeMonitor(make_env(env_name, render_offscreen=render_videos))
+    env = EpisodeMonitor(make_env(
+        env_name, render_offscreen=render_videos, episode_horizon=episode_horizon,
+        dataset_path=dataset_path
+    ))
     if frame_stack is not None:
         env = FrameStackWrapper(env, frame_stack)
     if reward_scale != 1.0 or reward_bias != 0.0:
@@ -62,13 +66,20 @@ def make_env_and_datasets(
     truncate_dataset_at_first_success=False,
     reward_scale=1.0,
     reward_bias=0.0,
+    num_demos=0,
+    episode_horizon=None,
+    dataset_path=None,
 ):
     from envs.env_utils import clip_dataset_actions
 
     # Load observations before applying frame stacking, as in the original trainer.
-    env = make_eval_env(env_name, reward_scale=reward_scale, reward_bias=reward_bias)
+    env = make_eval_env(
+        env_name, reward_scale=reward_scale, reward_bias=reward_bias,
+        episode_horizon=episode_horizon, dataset_path=dataset_path,
+    )
     data = get_dataset(
-        env, env_name, truncate_at_first_success=truncate_dataset_at_first_success
+        env, env_name, truncate_at_first_success=truncate_dataset_at_first_success,
+        num_demos=num_demos, dataset_path=dataset_path,
     )
     if frame_stack is not None:
         from envs.env_utils import FrameStackWrapper
@@ -76,7 +87,8 @@ def make_env_and_datasets(
         env = FrameStackWrapper(env, frame_stack)
         env.reset()
     eval_env = make_eval_env(
-        env_name, frame_stack, render_videos, reward_scale, reward_bias
+        env_name, frame_stack, render_videos, reward_scale, reward_bias,
+        episode_horizon, dataset_path,
     )
     return env, eval_env, clip_dataset_actions(data, action_clip_eps), None
 
@@ -91,10 +103,17 @@ def make_training_benchmark(options, action_clip_eps):
         action_clip_eps,
         render_videos=options.render_videos and options.video_episodes > 0,
         truncate_dataset_at_first_success=options.truncate_dataset_at_first_success,
+        num_demos=options.robomimic_num_demos,
+        dataset_path=options.robomimic_dataset_path,
+        episode_horizon=options.robomimic_episode_horizon,
     )
     return Benchmark(
         *envs_and_data,
-        partial(make_eval_env, options.env_name, frame_stack=options.frame_stack),
+        partial(
+            make_eval_env, options.env_name, frame_stack=options.frame_stack,
+            episode_horizon=options.robomimic_episode_horizon,
+            dataset_path=options.robomimic_dataset_path,
+        ),
     )
 
 
@@ -117,13 +136,18 @@ def _get_max_episode_length(env_name):
     raise ValueError(f"Unsupported environment: {env_name}")
 
 
-def make_env(env_name, seed=0, render_offscreen=False):
+def make_env(
+    env_name, seed=0, render_offscreen=False, episode_horizon=None, dataset_path=None
+):
     """
     NOTE: call get_dataset() first so metadata exists before creating the env.
     """
-    dataset_path = _check_dataset_exists(env_name)
+    if dataset_path is None:
+        dataset_path = _check_dataset_exists(env_name)
     env_meta = FileUtils.get_env_metadata_from_dataset(dataset_path)
-    max_episode_length = _get_max_episode_length(env_name)
+    max_episode_length = (
+        _get_max_episode_length(env_name) if episode_horizon is None else episode_horizon
+    )
     env = EnvUtils.create_env_from_metadata(
         env_meta=env_meta, render=False, render_offscreen=render_offscreen
     )
@@ -151,7 +175,9 @@ def _check_dataset_exists(env_name):
     return download_folder
 
 
-def get_dataset(env, env_name, truncate_at_first_success=False):
+def get_dataset(
+    env, env_name, truncate_at_first_success=False, num_demos=0, dataset_path=None
+):
     """Concatenate the demos of ``env_name``'s hdf5 into one ``Dataset``.
 
     ``truncate_at_first_success`` cuts each demo at the first step whose
@@ -159,13 +185,15 @@ def get_dataset(env, env_name, truncate_at_first_success=False):
     ``ph_finetune`` data), matching the online wrapper, which ends the episode
     at the first success; the raw demos instead keep several reward-1 steps.
     """
-    dataset_path = _check_dataset_exists(env_name)
+    if dataset_path is None:
+        dataset_path = _check_dataset_exists(env_name)
     obs_keys = get_low_dim_obs_keys(env_name)
     rm_dataset = h5py.File(dataset_path, "r")
     demos = list(rm_dataset["data"].keys())
-    num_demos = len(demos)
     inds = np.argsort([int(elem[5:]) for elem in demos])
     demos = [demos[i] for i in inds]
+    if num_demos > 0:
+        demos = demos[:num_demos]
     num_timesteps = 0
     for ep in demos:
         num_timesteps += int(rm_dataset[f"data/{ep}/actions"].shape[0])

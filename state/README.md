@@ -207,3 +207,7 @@ online model whose matching replay is missing. SIGTERM saves at the next loop
 boundary and exits 143, so an interrupted run is not reported as completed.
 If the VM disappears before saving, the next attempt resumes the preceding
 published checkpoint. This does not preserve the simulator's current episode.
+
+
+For the PH first-50/first-100/all-200 comparison with online base updates and
+matched episode horizons, see [the matched experiment instructions](experiments/README.md).

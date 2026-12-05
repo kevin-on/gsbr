@@ -142,3 +142,29 @@ def test_offline_sac_never_collects_online_transitions(tmp_path):
     assert "Training environment steps: 0" in output
     checkpoint = next((tmp_path / "phases").glob("*/params_3.pkl"))
     assert load(checkpoint)["network"]["step"] == 4
+
+
+def test_online_flow_updates_once_per_step_after_warmup_and_resume(tmp_path):
+    flags = [
+        "--agent=agents/gsbr.py", "--agent.actor_hidden_dims=(16,16)",
+        "--agent.value_network_kwargs.hidden_dims=(16,16)", "--agent.batch_size=2",
+        "--base_policy.hidden_dims=(16,16)", "--base_policy.batch_size=2",
+        "--base_policy.denoise_steps=2", "--bc_steps=0", "--offline_steps=0",
+        "--horizon_length=1", "--online_steps=3", "--online_start_training=2",
+        "--utd=20", "--update_flow=true", "--prefill_episodes=0",
+        "--balanced_sampling=true", "--online_eval_interval=0",
+    ]
+    run(tmp_path, *flags)
+    directory = next((tmp_path / "phases").glob("*/params_3.pkl")).parent
+    warmup = load(directory / "params_1.pkl")
+    trained = load(directory / "params_3.pkl")
+    assert warmup["network"]["step"] == 1
+    assert warmup["base_policy"]["policy"]["step"] == 1
+    assert trained["network"]["step"] == 41  # two primitive steps times UTD20
+    assert trained["base_policy"]["policy"]["step"] == 3  # two base updates
+    output = run(tmp_path, *flags, "--online_steps=4")
+    assert "Restored replay buffer from step 3" in output
+    assert "Training environment steps: 1" in output
+    resumed = load(directory / "params_4.pkl")
+    assert resumed["network"]["step"] == 61
+    assert resumed["base_policy"]["policy"]["step"] == 4

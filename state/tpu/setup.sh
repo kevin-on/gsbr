@@ -5,7 +5,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa JAX_PLATFORMS=tpu
 export PYTHONUNBUFFERED=1 WANDB__SERVICE_WAIT=300
 
-runtime="$HOME/.cache/gsbr-tpu"
+runtime="${GSBR_RUNTIME_DIR:-$HOME/.cache/gsbr-tpu}"
 mkdir -p "$runtime"
 (
     flock -x 9
